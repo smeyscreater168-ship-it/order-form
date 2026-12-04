@@ -23,8 +23,8 @@
      link    : តំណបើកមើល (សម្រាប់ "free" ប៉ុណ្ណោះ ឧ. តំណ Telegram post)
    ===================================================================== */
 const BRAND = {
-  name: "ឈ្មោះហាងរបស់អ្នក",
-  bot: "@your_bot",
+  name: "JS Shop VIP",
+  bot: "@jsshopssbot",
   currency: "$",
   vipPrice: 19, vipOldPrice: 39, vipUnit: "មួយជីវិត",
   vipPerks: [
@@ -154,7 +154,10 @@ textarea{min-height:70px;resize:vertical}
 <script>
 {
 const tg = window.Telegram && window.Telegram.WebApp;
-const inTG = !!(tg && tg.initData);
+const inTG = !!(tg && tg.platform && tg.platform !== "unknown");
+// Opened from the inline or menu button (has query_id): Telegram does not allow sendData there,
+// so the order goes to the bot as a short /start code instead.
+const viaKeyboard = inTG && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id) && !tg.initData;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => BRAND.currency + n;
@@ -281,7 +284,12 @@ function sendOrder(){
     phone:$("oPhone").value.trim().slice(0,30), note:$("oNote").value.trim().slice(0,500) };
   if (pending.kind==="vip") store.set("vipPending", true);
   if (pending.id !== undefined) addHistory(pending.id, "បានបញ្ជាទិញ");
-  if (inTG) { tg.sendData(JSON.stringify(order)); return; }   // bot receives it, app closes
+  if (viaKeyboard) { tg.sendData(JSON.stringify(order)); return; }   // bot receives it, app closes
+  if (inTG) {
+    const code = pending.kind==="vip" ? "vip" : String(pending.id);
+    tg.openTelegramLink("https://t.me/" + BRAND.bot.replace("@","") + "?start=o_" + code);
+    tg.close(); return;
+  }
   paintVip();
   $("oMsg").textContent = "នេះជាការមើលសាកល្បង។ ក្នុង Telegram ការបញ្ជានេះនឹងផ្ញើទៅ Admin ភ្លាមៗ។";
 }
